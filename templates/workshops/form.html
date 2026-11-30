@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ heading }}</h1>
+  {% if is_new and not user.is_staff %}
+    <p class="muted">Proposals are reviewed by a coordinator before they appear in the public catalogue.</p>
+  {% endif %}
+  <form method="post" data-validate {% if is_new %}data-new="true"{% endif %} novalidate>
+    {% csrf_token %}
+    {% include "_form_fields.html" %}
+    <div class="actions">
+      <button type="submit" class="btn">{% if is_new %}Submit{% else %}Save changes{% endif %}</button>
+      <a class="btn btn-ghost" href="{% if workshop %}{{ workshop.get_absolute_url }}{% else %}{% url 'workshops:list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

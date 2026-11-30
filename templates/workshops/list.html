@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Workshops{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Workshops &amp; Seminars</h1>
+  <a class="btn" href="{% url 'workshops:create' %}">+ Propose a workshop</a>
+</section>
+
+<form method="get" class="filter-bar">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search title, speaker or venue">
+  <select name="when" aria-label="Show">
+    <option value="upcoming" {% if when == 'upcoming' %}selected{% endif %}>Upcoming</option>
+    <option value="past" {% if when == 'past' %}selected{% endif %}>Past</option>
+    <option value="all" {% if when == 'all' %}selected{% endif %}>All</option>
+  </select>
+  <button type="submit" class="btn btn-small">Filter</button>
+</form>
+
+<p class="muted">
+  {% if paginator.count %}Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }} workshops{% endif %}
+</p>
+
+<div class="grid">
+  {% for w in page_obj %}
+    <article class="card workshop">
+      <div class="badges">
+        {% if w.status == 'pending' %}<span class="badge badge-warn">Pending approval</span>{% endif %}
+        {% if w.is_today %}<span class="badge badge-live">Today</span>
+        {% elif w.is_upcoming %}<span class="badge badge-ok">Upcoming</span>
+        {% else %}<span class="badge badge-muted">Completed</span>{% endif %}
+        {% if w.seat_limit <= 20 %}<span class="badge badge-info">Limited seats</span>{% endif %}
+      </div>
+      <h2><a href="{{ w.get_absolute_url }}">{{ w.title }}</a></h2>
+      <p class="meta">🎤 {{ w.speaker_name }}</p>
+      <p class="meta">📅 {{ w.session_date|date:"D, d M Y" }} · {{ w.start_time|time:"H:i" }}–{{ w.end_time|time:"H:i" }}</p>
+      <p class="meta">📍 {{ w.venue }} · 💺 {{ w.seat_limit }} seats</p>
+      <p>{{ w.description|truncatewords:18 }}</p>
+      <a href="{{ w.get_absolute_url }}">View details →</a>
+    </article>
+  {% empty %}
+    <div class="card empty">No workshops found. Try changing the filter or <a href="{% url 'workshops:create' %}">propose one</a>.</div>
+  {% endfor %}
+</div>
+
+{% if paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Workshop pages">
+  {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">« Previous</a>
+  {% else %}
+    <span class="disabled">« Previous</span>
+  {% endif %}
+
+  {% for num in paginator.page_range %}
+    {% if num == page_obj.number %}
+      <span class="current" aria-current="page">{{ num }}</span>
+    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+      <a href="?page={{ num }}{% if query_string %}&{{ query_string }}{% endif %}">{{ num }}</a>
+    {% endif %}
+  {% endfor %}
+
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Next »</a>
+  {% else %}
+    <span class="disabled">Next »</span>
+  {% endif %}
+</nav>
+<p class="muted center">Page {{ page_obj.number }} of {{ paginator.num_pages }}</p>
+{% endif %}
+{% endblock %}

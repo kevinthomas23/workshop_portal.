@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ workshop.title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="badges">
+    {% if workshop.status == 'pending' %}<span class="badge badge-warn">Pending approval</span>
+    {% else %}<span class="badge badge-ok">Approved</span>{% endif %}
+    {% if workshop.is_today %}<span class="badge badge-live">Today</span>
+    {% elif workshop.is_upcoming %}<span class="badge badge-ok">Upcoming</span>
+    {% else %}<span class="badge badge-muted">Completed</span>{% endif %}
+  </div>
+  <h1>{{ workshop.title }}</h1>
+  <dl class="details">
+    <dt>Speaker</dt><dd>{{ workshop.speaker_name }} (<a href="mailto:{{ workshop.speaker_email }}">{{ workshop.speaker_email }}</a>)</dd>
+    <dt>Date</dt><dd>{{ workshop.session_date|date:"l, d F Y" }}</dd>
+    <dt>Time</dt><dd>{{ workshop.start_time|time:"H:i" }} – {{ workshop.end_time|time:"H:i" }} ({{ workshop.duration_minutes }} min)</dd>
+    <dt>Venue</dt><dd>{{ workshop.venue }}</dd>
+    <dt>Seat limit</dt><dd>{{ workshop.seat_limit }}</dd>
+    <dt>Submitted by</dt><dd>{{ workshop.created_by.username|default:"—" }}</dd>
+  </dl>
+  <h3>About this session</h3>
+  <p>{{ workshop.description|linebreaksbr }}</p>
+
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'workshops:list' %}">← Back</a>
+    {% if can_modify %}
+      <a class="btn" href="{% url 'workshops:update' workshop.pk %}">Edit</a>
+      <a class="btn btn-danger" href="{% url 'workshops:delete' workshop.pk %}">Delete</a>
+    {% endif %}
+    {% if user.is_staff and workshop.status == 'pending' %}
+      <form method="post" action="{% url 'workshops:approve' workshop.pk %}" class="inline-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success">Approve</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

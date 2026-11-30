@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>My profile</h1>
+  <div class="profile-head">
+    {% if profile.image %}
+      <img id="photo-preview" class="avatar-large" src="{{ profile.image.url }}" alt="Your profile photo">
+    {% else %}
+      <img id="photo-preview" class="avatar-large" hidden alt="Photo preview">
+      <span id="photo-fallback" class="avatar-large avatar-fallback">{{ user.username|first|upper }}</span>
+    {% endif %}
+    <div>
+      <strong>{{ user.username }}</strong><br>
+      <span class="muted">{{ user.email }}</span><br>
+      <span class="muted">Joined {{ user.date_joined|date:"d M Y" }}</span>
+    </div>
+  </div>
+  <form method="post" enctype="multipart/form-data" data-validate novalidate>
+    {% csrf_token %}
+    {% include "_form_fields.html" %}
+    <button type="submit" class="btn">Save changes</button>
+  </form>
+</section>
+{% endblock %}
