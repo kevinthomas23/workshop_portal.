@@ -72,7 +72,7 @@ class WorkshopCrudTests(TestCase):
         self.client.login(username="alice", password="pass12345!")
         resp = self.client.post(reverse("workshops:create"), valid_data())
         w = Workshop.objects.get()
-        self.assertRedirects(resp, w.get_absolute_url())
+        self.assertRedirects(resp, reverse("workshops:my_proposals"))
         self.assertEqual(w.status, Workshop.Status.PENDING)
         self.client.logout()
         self.assertEqual(self.client.get(w.get_absolute_url()).status_code, 404)
@@ -167,3 +167,87 @@ class AuthAndProfileImageTests(TestCase):
         self.assertTrue(self.client.login(username="u1", password="pass12345!"))
         self.client.post(reverse("accounts:logout"))
         self.assertEqual(self.client.get(reverse("workshops:create")).status_code, 302)
+
+
+from .models import Registration  # noqa: E402
+
+
+class RegistrationAndApprovalTests(TestCase):
+    def setUp(self):
+        self.student = User.objects.create_user("stu", "stu@x.com", "pass12345!")
+        self.student2 = User.objects.create_user("stu2", "stu2@x.com", "pass12345!")
+        self.staff = User.objects.create_user("coord", "c@x.com", "pass12345!", is_staff=True)
+        self.w = Workshop.objects.create(
+            **{**valid_data(), "session_date": timezone.localdate() + timedelta(days=5), "seat_limit": 1,
+               "created_by": self.staff, "status": Workshop.Status.APPROVED})
+
+    def test_student_can_register_and_cancel(self):
+        self.client.login(username="stu", password="pass12345!")
+        self.client.post(reverse("workshops:register", args=[self.w.pk]))
+        self.assertEqual(Registration.objects.count(), 1)
+        self.client.post(reverse("workshops:register", args=[self.w.pk]))  # duplicate ignored
+        self.assertEqual(Registration.objects.count(), 1)
+        self.client.post(reverse("workshops:unregister", args=[self.w.pk]))
+        self.assertEqual(Registration.objects.count(), 0)
+
+    def test_full_workshop_blocks_registration(self):
+        Registration.objects.create(workshop=self.w, user=self.student)
+        self.client.login(username="stu2", password="pass12345!")
+        self.client.post(reverse("workshops:register", args=[self.w.pk]))
+        self.assertEqual(Registration.objects.count(), 1)
+
+    def test_register_requires_login(self):
+        resp = self.client.post(reverse("workshops:register", args=[self.w.pk]))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(Registration.objects.count(), 0)
+
+    def test_cannot_register_for_pending_workshop(self):
+        self.w.status = Workshop.Status.PENDING
+        self.w.save()
+        self.client.login(username="stu", password="pass12345!")
+        resp = self.client.post(reverse("workshops:register", args=[self.w.pk]))
+        self.assertEqual(resp.status_code, 404)
+
+    def test_seat_limit_cannot_drop_below_registrations(self):
+        Registration.objects.create(workshop=self.w, user=self.student)
+        self.w.seat_limit = 5
+        self.w.save()
+        Registration.objects.create(workshop=self.w, user=self.student2)
+        form = WorkshopForm(valid_data(seat_limit=1, session_date=self.w.session_date.isoformat()), instance=self.w)
+        self.assertIn("seat_limit", form.errors)
+
+    def test_only_staff_see_queue_and_approve_publishes(self):
+        self.client.login(username="stu", password="pass12345!")
+        self.client.post(reverse("workshops:create"), valid_data(title="Student proposal title"))
+        p = Workshop.objects.get(title="Student proposal title")
+        self.assertEqual(p.status, Workshop.Status.PENDING)
+        self.assertEqual(self.client.get(reverse("workshops:pending")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("workshops:approve", args=[p.pk])).status_code, 403)
+        self.client.login(username="coord", password="pass12345!")
+        self.assertContains(self.client.get(reverse("workshops:pending")), "Student proposal title")
+        self.client.post(reverse("workshops:approve", args=[p.pk]), {"from_queue": "1"})
+        p.refresh_from_db()
+        self.assertEqual(p.status, Workshop.Status.APPROVED)
+        self.client.logout()
+        self.assertEqual(self.client.get(p.get_absolute_url()).status_code, 200)  # public now
+
+    def test_reject_then_resubmit(self):
+        self.client.login(username="stu", password="pass12345!")
+        self.client.post(reverse("workshops:create"), valid_data(title="Needs changes here"))
+        p = Workshop.objects.get(title="Needs changes here")
+        self.client.login(username="coord", password="pass12345!")
+        self.client.post(reverse("workshops:reject", args=[p.pk]))
+        p.refresh_from_db()
+        self.assertEqual(p.status, Workshop.Status.REJECTED)
+        self.client.login(username="stu", password="pass12345!")
+        self.client.post(reverse("workshops:update", args=[p.pk]), valid_data(title="Needs changes here v2"))
+        p.refresh_from_db()
+        self.assertEqual(p.status, Workshop.Status.PENDING)
+
+    def test_my_pages_render(self):
+        Registration.objects.create(workshop=self.w, user=self.student)
+        self.client.login(username="stu", password="pass12345!")
+        self.assertContains(self.client.get(reverse("workshops:my_registrations")), self.w.title)
+        self.assertEqual(self.client.get(reverse("workshops:my_proposals")).status_code, 200)
+        self.client.login(username="coord", password="pass12345!")
+        self.assertContains(self.client.get(self.w.get_absolute_url()), "Registered students")

@@ -31,6 +31,16 @@ Run tests: `python manage.py test`
 
 Roles: any logged-in user can **propose** a workshop (status *Pending*). Staff/coordinators publish directly or click **Approve**. Owners and staff can edit/delete.
 
+## 2b. Roles and workflow
+| Who | What they can do |
+|---|---|
+| Visitor | Browse approved workshops (paginated), see seats left |
+| Student (any registered user) | Register / cancel for approved upcoming workshops, see **My Registrations**, propose workshops (they appear under **My Proposals** as *Pending approval*) |
+| Coordinator (staff user, e.g. the superuser) | **Approval Queue** page: Approve or Reject proposals; create workshops that publish immediately; edit/delete any workshop; see the list of registered students on each workshop page |
+
+Proposal lifecycle: Student proposes -> *Pending* (visible only to the proposer and coordinators) -> coordinator **Approves** -> *Approved*: appears in the public catalogue and opens for registration. If **Rejected**, the proposer edits it and it returns to *Pending*.
+To make a normal user a coordinator: Django admin (`/admin/`) > Users > tick **Staff status**.
+
 ## 3. Git: incremental commits
 ```bash
 git init
