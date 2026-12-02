@@ -28,6 +28,16 @@ class WorkshopForm(forms.ModelForm):
     def clean_title(self):
         return self.cleaned_data["title"].strip()
 
+    def clean_seat_limit(self):
+        value = self.cleaned_data["seat_limit"]
+        if self.instance.pk:
+            taken = self.instance.registrations.count()
+            if value < taken:
+                raise forms.ValidationError(
+                    f"{taken} student(s) have already registered, so the seat limit cannot be lower than {taken}."
+                )
+        return value
+
     def clean_speaker_name(self):
         name = self.cleaned_data["speaker_name"].strip()
         if len(name) < 3:

@@ -12,6 +12,7 @@ class Workshop(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending approval"
         APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
 
     title = models.CharField(max_length=150, validators=[MinLengthValidator(5)])
     speaker_name = models.CharField(max_length=100)
@@ -74,3 +75,39 @@ class Workshop(models.Model):
     @property
     def is_today(self):
         return self.session_date == timezone.localdate()
+
+    @property
+    def seats_taken(self):
+        # list/detail views annotate reg_count to avoid one query per workshop
+        if hasattr(self, "reg_count"):
+            return self.reg_count
+        return self.registrations.count()
+
+    @property
+    def seats_left(self):
+        return max(self.seat_limit - self.seats_taken, 0)
+
+    @property
+    def is_full(self):
+        return self.seats_left == 0
+
+    @property
+    def registration_open(self):
+        return self.status == self.Status.APPROVED and self.is_upcoming and not self.is_full
+
+
+class Registration(models.Model):
+    """A student's seat booking for a workshop."""
+
+    workshop = models.ForeignKey(Workshop, on_delete=models.CASCADE, related_name="registrations")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workshop_registrations")
+    registered_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-registered_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["workshop", "user"], name="unique_registration_per_user")
+        ]
+
+    def __str__(self):
+        return f"{self.user} -> {self.workshop}"
