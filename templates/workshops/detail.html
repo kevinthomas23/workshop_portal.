@@ -3,8 +3,7 @@
 {% block content %}
 <section class="card">
   <div class="badges">
-    {% if workshop.status == 'pending' %}<span class="badge badge-warn">Pending approval</span>
-    {% else %}<span class="badge badge-ok">Approved</span>{% endif %}
+    {% with w=workshop %}{% include "workshops/_status_badge.html" %}{% endwith %}
     {% if workshop.is_today %}<span class="badge badge-live">Today</span>
     {% elif workshop.is_upcoming %}<span class="badge badge-ok">Upcoming</span>
     {% else %}<span class="badge badge-muted">Completed</span>{% endif %}
@@ -15,11 +14,37 @@
     <dt>Date</dt><dd>{{ workshop.session_date|date:"l, d F Y" }}</dd>
     <dt>Time</dt><dd>{{ workshop.start_time|time:"H:i" }} – {{ workshop.end_time|time:"H:i" }} ({{ workshop.duration_minutes }} min)</dd>
     <dt>Venue</dt><dd>{{ workshop.venue }}</dd>
-    <dt>Seat limit</dt><dd>{{ workshop.seat_limit }}</dd>
-    <dt>Submitted by</dt><dd>{{ workshop.created_by.username|default:"—" }}</dd>
+    <dt>Seats</dt><dd>{{ workshop.seats_taken }} registered · {{ workshop.seats_left }} left (limit {{ workshop.seat_limit }})</dd>
+    <dt>Proposed by</dt><dd>{{ workshop.created_by.username|default:"—" }}</dd>
   </dl>
   <h3>About this session</h3>
   <p>{{ workshop.description|linebreaksbr }}</p>
+
+  <div class="register-box">
+    {% if workshop.status == 'pending' %}
+      <strong>Waiting for approval.</strong> A coordinator must approve this proposal before it is published and open for registration.
+    {% elif workshop.status == 'rejected' %}
+      <strong>This proposal was rejected.</strong> The proposer can edit it and resubmit.
+    {% elif not workshop.is_upcoming %}
+      <strong>Registration closed.</strong> This session has already taken place.
+    {% elif not user.is_authenticated %}
+      <a class="btn" href="{% url 'accounts:login' %}?next={{ request.path }}">Log in to register</a>
+      <span class="muted">New here? <a href="{% url 'accounts:signup' %}">Create an account</a></span>
+    {% elif is_registered %}
+      <strong>✓ You are registered for this workshop.</strong>
+      <form method="post" action="{% url 'workshops:unregister' workshop.pk %}" class="inline-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost">Cancel registration</button>
+      </form>
+    {% elif workshop.is_full %}
+      <strong>This workshop is full.</strong>
+    {% else %}
+      <form method="post" action="{% url 'workshops:register' workshop.pk %}" class="inline-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success">Register for this workshop ({{ workshop.seats_left }} seats left)</button>
+      </form>
+    {% endif %}
+  </div>
 
   <div class="actions">
     <a class="btn btn-ghost" href="{% url 'workshops:list' %}">← Back</a>
@@ -27,12 +52,36 @@
       <a class="btn" href="{% url 'workshops:update' workshop.pk %}">Edit</a>
       <a class="btn btn-danger" href="{% url 'workshops:delete' workshop.pk %}">Delete</a>
     {% endif %}
-    {% if user.is_staff and workshop.status == 'pending' %}
+    {% if user.is_staff and workshop.status != 'approved' %}
       <form method="post" action="{% url 'workshops:approve' workshop.pk %}" class="inline-form">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-success">Approve</button>
+        {% csrf_token %}<button type="submit" class="btn btn-success">Approve</button>
+      </form>
+    {% endif %}
+    {% if user.is_staff and workshop.status == 'pending' %}
+      <form method="post" action="{% url 'workshops:reject' workshop.pk %}" class="inline-form">
+        {% csrf_token %}<button type="submit" class="btn btn-danger">Reject</button>
       </form>
     {% endif %}
   </div>
 </section>
+
+{% if can_modify and workshop.status == 'approved' %}
+<section class="card" style="margin-top:1rem">
+  <h2>Registered students ({{ registrations|length }})</h2>
+  {% if registrations %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Username</th><th>Email</th><th>Registered on</th></tr></thead>
+        <tbody>
+          {% for r in registrations %}
+            <tr><td>{{ forloop.counter }}</td><td>{{ r.user.username }}</td><td>{{ r.user.email }}</td><td>{{ r.registered_at|date:"d M Y, H:i" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No registrations yet.</p>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

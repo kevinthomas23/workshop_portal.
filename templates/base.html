@@ -15,7 +15,12 @@
       <nav class="nav-links">
         <a href="{% url 'workshops:list' %}">Workshops</a>
         {% if user.is_authenticated %}
+          <a href="{% url 'workshops:my_registrations' %}">My Registrations</a>
           <a href="{% url 'workshops:create' %}">Propose Workshop</a>
+          <a href="{% url 'workshops:my_proposals' %}">My Proposals</a>
+          {% if user.is_staff %}
+            <a href="{% url 'workshops:pending' %}">Approval Queue{% if pending_count %} <span class="count-pill">{{ pending_count }}</span>{% endif %}</a>
+          {% endif %}
           <a class="user-chip" href="{% url 'accounts:profile' %}">
             {% if user.profile.image %}
               <img class="avatar" src="{{ user.profile.image.url }}" alt="Profile photo of {{ user.username }}">

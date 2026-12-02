@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Approval Queue{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Approval Queue</h1>
+  <span class="muted">Only coordinators (staff users) can see this page.</span>
+</section>
+<div class="card">
+  {% if proposals %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Workshop</th><th>Speaker</th><th>Date</th><th>Seats</th><th>Proposed by</th><th>Submitted</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for w in proposals %}
+            <tr>
+              <td><a href="{{ w.get_absolute_url }}">{{ w.title }}</a></td>
+              <td>{{ w.speaker_name }}</td>
+              <td>{{ w.session_date|date:"d M Y" }}</td>
+              <td>{{ w.seat_limit }}</td>
+              <td>{{ w.created_by.username|default:"—" }}</td>
+              <td>{{ w.created_at|date:"d M Y" }}</td>
+              <td class="row-actions">
+                <form method="post" action="{% url 'workshops:approve' w.pk %}" class="inline-form">
+                  {% csrf_token %}<input type="hidden" name="from_queue" value="1">
+                  <button class="btn btn-small btn-success" type="submit">Approve</button>
+                </form>
+                <form method="post" action="{% url 'workshops:reject' w.pk %}" class="inline-form">
+                  {% csrf_token %}<input type="hidden" name="from_queue" value="1">
+                  <button class="btn btn-small btn-danger" type="submit">Reject</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">🎉 No proposals are waiting for approval.</p>
+  {% endif %}
+</div>
+{% endblock %}

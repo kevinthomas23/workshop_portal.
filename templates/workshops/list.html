@@ -24,18 +24,22 @@
   {% for w in page_obj %}
     <article class="card workshop">
       <div class="badges">
-        {% if w.status == 'pending' %}<span class="badge badge-warn">Pending approval</span>{% endif %}
+        {% if w.status != 'approved' %}{% include "workshops/_status_badge.html" %}{% endif %}
         {% if w.is_today %}<span class="badge badge-live">Today</span>
         {% elif w.is_upcoming %}<span class="badge badge-ok">Upcoming</span>
         {% else %}<span class="badge badge-muted">Completed</span>{% endif %}
-        {% if w.seat_limit <= 20 %}<span class="badge badge-info">Limited seats</span>{% endif %}
+        {% if w.id in registered_ids %}<span class="badge badge-info">✓ You're registered</span>{% endif %}
+        {% if w.status == 'approved' and w.is_upcoming %}
+          {% if w.is_full %}<span class="badge badge-danger">Full</span>
+          {% elif w.seats_left <= 5 %}<span class="badge badge-warn">Only {{ w.seats_left }} left</span>{% endif %}
+        {% endif %}
       </div>
       <h2><a href="{{ w.get_absolute_url }}">{{ w.title }}</a></h2>
       <p class="meta">🎤 {{ w.speaker_name }}</p>
       <p class="meta">📅 {{ w.session_date|date:"D, d M Y" }} · {{ w.start_time|time:"H:i" }}–{{ w.end_time|time:"H:i" }}</p>
-      <p class="meta">📍 {{ w.venue }} · 💺 {{ w.seat_limit }} seats</p>
+      <p class="meta">📍 {{ w.venue }} · 💺 {{ w.seats_left }} of {{ w.seat_limit }} seats left</p>
       <p>{{ w.description|truncatewords:18 }}</p>
-      <a href="{{ w.get_absolute_url }}">View details →</a>
+      <a href="{{ w.get_absolute_url }}">View details &amp; register →</a>
     </article>
   {% empty %}
     <div class="card empty">No workshops found. Try changing the filter or <a href="{% url 'workshops:create' %}">propose one</a>.</div>

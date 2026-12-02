@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}My Registrations{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>My Registrations</h1>
+  <a class="btn" href="{% url 'workshops:list' %}">Browse workshops</a>
+</section>
+<div class="card">
+  {% if registrations %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Workshop</th><th>Date &amp; time</th><th>Venue</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for r in registrations %}
+            <tr>
+              <td><a href="{{ r.workshop.get_absolute_url }}">{{ r.workshop.title }}</a></td>
+              <td>{{ r.workshop.session_date|date:"d M Y" }}, {{ r.workshop.start_time|time:"H:i" }}</td>
+              <td>{{ r.workshop.venue }}</td>
+              <td>{% if r.workshop.is_upcoming %}<span class="badge badge-ok">Upcoming</span>{% else %}<span class="badge badge-muted">Attended / past</span>{% endif %}</td>
+              <td>
+                {% if r.workshop.is_upcoming %}
+                  <form method="post" action="{% url 'workshops:unregister' r.workshop.pk %}" class="inline-form">
+                    {% csrf_token %}<input type="hidden" name="from_list" value="1">
+                    <button class="btn btn-small btn-ghost" type="submit">Cancel</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">You haven't registered for any workshops yet. <a href="{% url 'workshops:list' %}">Find one</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -64,3 +64,13 @@ input.invalid, textarea.invalid, select.invalid { border-color: var(--danger); b
   h1 { font-size: 1.4rem; } .details { grid-template-columns: 1fr; } .nav { flex-direction: column; align-items: flex-start; }
   .grid { grid-template-columns: 1fr; }
 }
+
+/* --- registration & approval additions --- */
+.badge-danger { background: #ffe3e3; color: #c92a2a; }
+.count-pill { background: #fa5252; color: #fff; border-radius: 999px; padding: 0 .45rem; font-size: .75rem; font-weight: 700; }
+.register-box { margin: 1.2rem 0 .5rem; padding: 1rem; border: 1px dashed var(--primary); border-radius: 10px; background: #f3f6ff; display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.row-actions { display: flex; gap: .4rem; flex-wrap: wrap; }

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}My Proposals{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>My Proposals</h1>
+  <a class="btn" href="{% url 'workshops:create' %}">+ Propose a workshop</a>
+</section>
+<p class="muted">Proposals stay here with a <strong>Pending approval</strong> badge until a coordinator approves them. Once <strong>Approved</strong>, they appear in the public Workshops catalogue and students can register.</p>
+<div class="card">
+  {% if proposals %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Workshop</th><th>Date</th><th>Status</th><th>Registered</th><th></th></tr></thead>
+        <tbody>
+          {% for w in proposals %}
+            <tr>
+              <td><a href="{{ w.get_absolute_url }}">{{ w.title }}</a></td>
+              <td>{{ w.session_date|date:"d M Y" }}</td>
+              <td>{% include "workshops/_status_badge.html" %}</td>
+              <td>{{ w.reg_count }} / {{ w.seat_limit }}</td>
+              <td><a href="{% url 'workshops:update' w.pk %}">Edit</a>{% if w.status == 'rejected' %} (edit to resubmit){% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">You haven't proposed any workshops yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
